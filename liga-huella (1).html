@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liga Fútbol — Registro Biométrico</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --verde: #00e676;
+    --verde-dark: #00c853;
+    --negro: #080c0a;
+    --gris-oscuro: #111815;
+    --gris-medio: #1c2620;
+    --gris-borde: #2a3830;
+    --texto: #e8f5ee;
+    --texto-suave: #7a9e8a;
+    --rojo: #ff3d57;
+    --amarillo: #ffd600;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--negro);
+    color: var(--texto);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG texture */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% -20%, rgba(0,230,118,0.07) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(0,230,118,0.03) 60px),
+      repeating-linear-gradient(90deg, transparent, transparent 59px, rgba(0,230,118,0.03) 60px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ——— HEADER ——— */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--gris-borde);
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--verde);
+    text-shadow: 0 0 20px rgba(0,230,118,0.4);
+  }
+  .logo span { color: var(--texto-suave); font-size: 13px; display: block; letter-spacing: 2px; font-family: 'DM Sans', sans-serif; font-weight: 300; margin-top: -4px; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .badge-admin {
+    background: var(--gris-medio);
+    border: 1px solid var(--gris-borde);
+    color: var(--texto-suave);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .badge-admin:hover { border-color: var(--verde); color: var(--verde); }
+
+  /* ——— MAIN LAYOUT ——— */
+  main {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    min-height: calc(100vh - 69px);
+  }
+
+  /* ——— LEFT PANEL ——— */
+  .panel-left {
+    border-right: 1px solid var(--gris-borde);
+    padding: 32px;
+    display: flex; flex-direction: column; gap: 28px;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--texto-suave);
+    text-transform: uppercase;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--gris-borde);
+  }
+
+  /* Player list */
+  .player-list { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+  .player-list::-webkit-scrollbar { width: 4px; }
+  .player-list::-webkit-scrollbar-track { background: transparent; }
+  .player-list::-webkit-scrollbar-thumb { background: var(--gris-borde); border-radius: 2px; }
+
+  .player-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all .2s;
+    background: var(--gris-oscuro);
+  }
+  .player-item:hover { border-color: var(--gris-borde); background: var(--gris-medio); }
+  .player-item.selected { border-color: var(--verde); background: rgba(0,230,118,0.05); }
+
+  .player-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--gris-medio);
+    border: 2px solid var(--gris-borde);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    color: var(--verde);
+    flex-shrink: 0;
+  }
+  .player-item.selected .player-avatar { border-color: var(--verde); }
+
+  .player-info { flex: 1; min-width: 0; }
+  .player-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-pos { font-size: 11px; color: var(--texto-suave); letter-spacing: 1px; text-transform: uppercase; }
+
+  .player-status {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .status-signed { background: var(--verde); box-shadow: 0 0 6px var(--verde); }
+  .status-pending { background: var(--gris-borde); }
+  .status-registered { background: var(--amarillo); box-shadow: 0 0 6px var(--amarillo); }
+
+  /* Add player form */
+  .add-form { display: flex; flex-direction: column; gap: 10px; }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--texto-suave); font-weight: 500; }
+  .field input, .field select {
+    background: var(--gris-oscuro);
+    border: 1px solid var(--gris-borde);
+    color: var(--texto);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--verde); }
+  .field select option { background: var(--gris-oscuro); }
+
+  .btn {
+    padding: 11px 20px;
+    border-radius: 6px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: .5px;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary { background: var(--verde); color: var(--negro); }
+  .btn-primary:hover { background: var(--verde-dark); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,230,118,0.25); }
+  .btn-secondary { background: var(--gris-medio); color: var(--texto); border: 1px solid var(--gris-borde); }
+  .btn-secondary:hover { border-color: var(--verde); color: var(--verde); }
+  .btn-danger { background: rgba(255,61,87,0.1); color: var(--rojo); border: 1px solid rgba(255,61,87,0.2); }
+  .btn-danger:hover { background: rgba(255,61,87,0.2); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+  /* ——— RIGHT PANEL ——— */
+  .panel-right {
+    padding: 48px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 36px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .empty-icon { font-size: 56px; opacity: .2; }
+  .empty-state p { color: var(--texto-suave); font-size: 15px; }
+
+  /* Signing panel */
+  .signing-panel {
+    width: 100%; max-width: 520px;
+    display: flex; flex-direction: column; align-items: center; gap: 32px;
+    animation: fadeUp .4s ease;
+  }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: none; } }
+
+  .player-card {
+    width: 100%;
+    background: var(--gris-oscuro);
+    border: 1px solid var(--gris-borde);
+    border-radius: 16px;
+    padding: 28px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .player-card-avatar {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--gris-medio);
+    border: 3px solid var(--verde);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--verde);
+    box-shadow: 0 0 24px rgba(0,230,118,0.2);
+    flex-shrink: 0;
+  }
+  .player-card-info { flex: 1; }
+  .player-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 2px; line-height: 1; }
+  .player-card-sub { color: var(--texto-suave); font-size: 13px; margin-top: 4px; }
+  .player-card-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    color: var(--gris-borde);
+    line-height: 1;
+  }
+
+  /* Fingerprint widget */
+  .fingerprint-widget {
+    display: flex; flex-direction: column; align-items: center; gap: 20px;
+    width: 100%;
+  }
+
+  .fp-ring-container {
+    position: relative;
+    width: 160px; height: 160px;
+  }
+  .fp-ring {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--gris-borde);
+  }
+  .fp-ring.active {
+    border-color: var(--verde);
+    animation: pulse-ring 1.5s ease-in-out infinite;
+  }
+  .fp-ring.success { border-color: var(--verde); animation: none; }
+  .fp-ring.error { border-color: var(--rojo); animation: none; }
+
+  @keyframes pulse-ring {
+    0%,100% { box-shadow: 0 0 0 0 rgba(0,230,118,0.4); }
+    50% { box-shadow: 0 0 0 12px rgba(0,230,118,0); }
+  }
+
+  .fp-inner {
+    position: absolute; inset: 12px;
+    background: var(--gris-oscuro);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--gris-borde);
+  }
+  .fp-ring.active .fp-inner { border-color: rgba(0,230,118,0.3); background: rgba(0,230,118,0.05); }
+  .fp-ring.success .fp-inner { background: rgba(0,230,118,0.08); border-color: var(--verde); }
+  .fp-ring.error .fp-inner { background: rgba(255,61,87,0.08); border-color: var(--rojo); }
+
+  .fp-icon { font-size: 64px; line-height: 1; transition: all .3s; }
+
+  .fp-label {
+    font-size: 14px;
+    color: var(--texto-suave);
+    text-align: center;
+    max-width: 280px;
+    line-height: 1.5;
+    min-height: 42px;
+  }
+
+  .fp-actions { display: flex; gap: 12px; width: 100%; max-width: 360px; }
+  .fp-actions .btn { flex: 1; }
+
+  /* Status tag */
+  .status-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; letter-spacing: .5px;
+  }
+  .tag-signed { background: rgba(0,230,118,0.12); color: var(--verde); border: 1px solid rgba(0,230,118,0.25); }
+  .tag-pending { background: var(--gris-medio); color: var(--texto-suave); border: 1px solid var(--gris-borde); }
+  .tag-registered { background: rgba(255,214,0,0.1); color: var(--amarillo); border: 1px solid rgba(255,214,0,0.2); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 28px; right: 28px;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 500;
+    z-index: 9999;
+    transform: translateY(80px); opacity: 0;
+    transition: all .3s cubic-bezier(.34,1.56,.64,1);
+    display: flex; align-items: center; gap: 10px;
+    max-width: 320px;
+  }
+  .toast.show { transform: none; opacity: 1; }
+  .toast.success { background: rgba(0,230,118,0.12); border: 1px solid rgba(0,230,118,0.3); color: var(--verde); }
+  .toast.error { background: rgba(255,61,87,0.12); border: 1px solid rgba(255,61,87,0.3); color: var(--rojo); }
+  .toast.info { background: var(--gris-medio); border: 1px solid var(--gris-borde); color: var(--texto); }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--gris-borde);
+    border: 1px solid var(--gris-borde);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .stat-item {
+    background: var(--gris-oscuro);
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-number { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--verde); letter-spacing: 1px; }
+  .stat-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--texto-suave); margin-top: 2px; }
+
+  /* Log */
+  .log-panel {
+    width: 100%; max-width: 520px;
+  }
+  .log-entries {
+    display: flex; flex-direction: column; gap: 6px;
+    max-height: 160px; overflow-y: auto;
+  }
+  .log-entries::-webkit-scrollbar { width: 3px; }
+  .log-entries::-webkit-scrollbar-thumb { background: var(--gris-borde); }
+  .log-entry {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px;
+    background: var(--gris-oscuro);
+    border-radius: 6px;
+    border-left: 3px solid transparent;
+    font-size: 12px;
+    animation: fadeIn .3s ease;
+  }
+  .log-entry.ok { border-left-color: var(--verde); }
+  .log-entry.fail { border-left-color: var(--rojo); }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  .log-time { color: var(--texto-suave); font-size: 10px; white-space: nowrap; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(8,12,10,0.85);
+    backdrop-filter: blur(6px);
+    z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--gris-oscuro);
+    border: 1px solid var(--gris-borde);
+    border-radius: 16px;
+    padding: 32px;
+    width: 480px; max-width: 90vw;
+    transform: scale(.95); transition: transform .3s;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-title { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 2px; margin-bottom: 20px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+
+  /* Admin table */
+  .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .admin-table th {
+    text-align: left; padding: 10px 12px;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--texto-suave); border-bottom: 1px solid var(--gris-borde);
+  }
+  .admin-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(42,56,48,0.5);
+  }
+
+  @media (max-width: 768px) {
+    main { grid-template-columns: 1fr; }
+    .panel-left { border-right: none; border-bottom: 1px solid var(--gris-borde); }
+    .panel-right { padding: 28px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    ⚽ LIGA FC
+    <span>Sistema de Registro Biométrico</span>
+  </div>
+  <div class="header-right">
+    <button class="badge-admin" onclick="openAdmin()">📋 Ver Registros</button>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: jugadores -->
+  <div class="panel-left">
+    <div>
+      <div class="section-title">Jugadores</div>
+      <div style="margin-top:14px;">
+        <div class="stats-bar" id="statsBar">
+          <div class="stat-item"><div class="stat-number" id="statTotal">0</div><div class="stat-label">Total</div></div>
+          <div class="stat-item"><div class="stat-number" id="statReg">0</div><div class="stat-label">Registrados</div></div>
+          <div class="stat-item"><div class="stat-number" id="statSigned">0</div><div class="stat-label">Firmados</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Selecciona Jugador</div>
+      <div class="player-list" id="playerList"></div>
+    </div>
+
+    <div>
+      <div class="section-title">Agregar Jugador</div>
+      <div class="add-form" style="margin-top:12px;">
+        <div class="input-row">
+          <div class="field">
+            <label>Nombre</label>
+            <input type="text" id="inputName" placeholder="Ej: Carlos López">
+          </div>
+          <div class="field">
+            <label># Dorsal</label>
+            <input type="number" id="inputNumber" placeholder="10" min="1" max="99">
+          </div>
+        </div>
+        <div class="field">
+          <label>Posición</label>
+          <select id="inputPos">
+            <option value="Portero">Portero</option>
+            <option value="Defensa">Defensa</option>
+            <option value="Mediocampista" selected>Mediocampista</option>
+            <option value="Delantero">Delantero</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="addPlayer()">+ Agregar Jugador</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: firma -->
+  <div class="panel-right" id="rightPanel">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">👆</div>
+      <p>Selecciona un jugador de la lista<br>para registrar su huella digital</p>
+    </div>
+    <div class="signing-panel" id="signingPanel" style="display:none;">
+      <!-- player card -->
+      <div class="player-card" id="selectedCard"></div>
+
+      <!-- fingerprint widget -->
+      <div class="fingerprint-widget">
+        <div class="fp-ring-container">
+          <div class="fp-ring" id="fpRing">
+            <div class="fp-inner">
+              <div class="fp-icon" id="fpIcon">🫱</div>
+            </div>
+          </div>
+        </div>
+        <div class="fp-label" id="fpLabel">Usa los botones para registrar o verificar la huella del jugador</div>
+        <div class="fp-actions" id="fpActions"></div>
+      </div>
+
+      <!-- log -->
+      <div class="log-panel">
+        <div class="section-title" style="margin-bottom:10px;">Actividad Reciente</div>
+        <div class="log-entries" id="logEntries"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Admin Modal -->
+<div class="modal-overlay" id="adminModal">
+  <div class="modal">
+    <div class="modal-title">📋 Registros del Día</div>
+    <div id="adminContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAdmin()">Cerrar</button>
+      <button class="btn btn-danger" onclick="clearAll()">Borrar Todo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ——— STATE ———
+let players = JSON.parse(localStorage.getItem('liga_players') || '[]');
+let sessions = JSON.parse(localStorage.getItem('liga_sessions') || '[]');
+let selectedId = null;
+let fpState = 'idle'; // idle | scanning | success | error
+
+// Default players if empty
+if (players.length === 0) {
+  players = [
+    { id: 'p1', name: 'Carlos Ramírez', number: 10, position: 'Mediocampista', credentialId: null, signed: false },
+    { id: 'p2', name: 'Luis Torres', number: 1, position: 'Portero', credentialId: null, signed: false },
+    { id: 'p3', name: 'Andrés Morales', number: 7, position: 'Delantero', credentialId: null, signed: false },
+  ];
+  savePlayers();
+}
+
+function savePlayers() { localStorage.setItem('liga_players', JSON.stringify(players)); }
+function saveSessions() { localStorage.setItem('liga_sessions', JSON.stringify(sessions)); }
+
+// ——— RENDER ———
+function render() {
+  renderList();
+  renderStats();
+  if (selectedId) renderSigningPanel();
+}
+
+function renderList() {
+  const list = document.getElementById('playerList');
+  list.innerHTML = players.map(p => {
+    const isSelected = p.id === selectedId;
+    const statusClass = p.signed ? 'status-signed' : (p.credentialId ? 'status-registered' : 'status-pending');
+    const initials = p.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    return `
+      <div class="player-item ${isSelected ? 'selected' : ''}" onclick="selectPlayer('${p.id}')">
+        <div class="player-avatar">${initials}</div>
+        <div class="player-info">
+          <div class="player-name">${p.name}</div>
+          <div class="player-pos">${p.position} · #${p.number}</div>
+        </div>
+        <div class="player-status ${statusClass}"></div>
+      </div>`;
+  }).join('');
+}
+
+function renderStats() {
+  document.getElementById('statTotal').textContent = players.length;
+  document.getElementById('statReg').textContent = players.filter(p => p.credentialId).length;
+  document.getElementById('statSigned').textContent = players.filter(p => p.signed).length;
+}
+
+function renderSigningPanel() {
+  const p = players.find(x => x.id === selectedId);
+  if (!p) return;
+
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('signingPanel').style.display = 'flex';
+
+  // Card
+  const initials = p.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  const statusTag = p.signed
+    ? '<span class="status-tag tag-signed">✅ Firmado</span>'
+    : (p.credentialId
+      ? '<span class="status-tag tag-registered">🔑 Huella Registrada</span>'
+      : '<span class="status-tag tag-pending">⏳ Sin Registrar</span>');
+  document.getElementById('selectedCard').innerHTML = `
+    <div class="player-card-avatar">${initials}</div>
+    <div class="player-card-info">
+      <div class="player-card-name">${p.name}</div>
+      <div class="player-card-sub">${p.position} · Dorsal #${p.number}</div>
+      <div style="margin-top:8px;">${statusTag}</div>
+    </div>
+    <div class="player-card-number">#${p.number}</div>`;
+
+  // Actions
+  const actions = document.getElementById('fpActions');
+  if (!p.credentialId) {
+    actions.innerHTML = `<button class="btn btn-primary" onclick="registerFingerprint()">🫱 Registrar Huella</button>`;
+  } else if (!p.signed) {
+    actions.innerHTML = `
+      <button class="btn btn-primary" onclick="verifyFingerprint()">👆 Firmar Presencia</button>
+      <button class="btn btn-secondary" onclick="resetFingerprint()">↩ Re-registrar</button>`;
+  } else {
+    actions.innerHTML = `
+      <button class="btn btn-secondary" onclick="resetSign()">↩ Anular Firma</button>`;
+  }
+
+  setFpState('idle');
+}
+
+function setFpState(state, msg) {
+  fpState = state;
+  const ring = document.getElementById('fpRing');
+  const icon = document.getElementById('fpIcon');
+  const label = document.getElementById('fpLabel');
+
+  ring.className = 'fp-ring';
+  if (state === 'scanning') { ring.classList.add('active'); icon.textContent = '☝️'; }
+  else if (state === 'success') { ring.classList.add('success'); icon.textContent = '✅'; }
+  else if (state === 'error') { ring.classList.add('error'); icon.textContent = '❌'; }
+  else { icon.textContent = '🫱'; }
+
+  const defaults = {
+    idle: 'Usa los botones para registrar o verificar la huella del jugador',
+    scanning: 'Escaneando... coloca tu dedo en el sensor biométrico',
+    success: msg || '¡Operación exitosa!',
+    error: msg || 'Error. Por favor intenta de nuevo.'
+  };
+  label.textContent = msg || defaults[state];
+}
+
+function addLog(text, ok) {
+  const log = document.getElementById('logEntries');
+  const now = new Date().toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  const el = document.createElement('div');
+  el.className = `log-entry ${ok ? 'ok' : 'fail'}`;
+  el.innerHTML = `<span>${ok ? '✅' : '❌'}</span><span style="flex:1">${text}</span><span class="log-time">${now}</span>`;
+  log.prepend(el);
+}
+
+// ——— PLAYER ACTIONS ———
+function selectPlayer(id) {
+  selectedId = id;
+  render();
+}
+
+function addPlayer() {
+  const name = document.getElementById('inputName').value.trim();
+  const number = parseInt(document.getElementById('inputNumber').value) || 0;
+  const position = document.getElementById('inputPos').value;
+  if (!name) { toast('Ingresa el nombre del jugador', 'error'); return; }
+  if (!number) { toast('Ingresa el número de dorsal', 'error'); return; }
+  const id = 'p' + Date.now();
+  players.push({ id, name, number, position, credentialId: null, signed: false });
+  savePlayers();
+  document.getElementById('inputName').value = '';
+  document.getElementById('inputNumber').value = '';
+  render();
+  toast(`Jugador ${name} agregado`, 'success');
+}
+
+// ——— WEBAUTHN ———
+function isWebAuthnSupported() {
+  return !!(window.PublicKeyCredential);
+}
+
+// Determina el rpId correcto según el contexto
+function getRpId() {
+  const h = location.hostname;
+  if (!h || h === '' || h === 'null') return 'localhost';
+  return h;
+}
+
+async function checkBiometricAvailable() {
+  if (!isWebAuthnSupported()) return false;
+  try {
+    const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    return available;
+  } catch { return false; }
+}
+
+async function registerFingerprint() {
+  const bioOk = await checkBiometricAvailable();
+  if (!bioOk) {
+    setFpState('error', '⚠️ Biometría no disponible en este contexto. Abre el archivo en Chrome y asegúrate de estar en HTTPS o localhost.');
+    showHttpsWarning();
+    return;
+  }
+
+  const p = players.find(x => x.id === selectedId);
+  setFpState('scanning', 'Coloca tu dedo en el sensor para registrar la huella...');
+  document.getElementById('fpActions').innerHTML = '';
+
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userId = new TextEncoder().encode(p.id);
+    const rpId = getRpId();
+
+    const credential = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: 'Liga FC', id: rpId },
+        user: { id: userId, name: p.name, displayName: p.name },
+        pubKeyCredParams: [
+          { alg: -7, type: 'public-key' },
+          { alg: -257, type: 'public-key' }
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required',
+          residentKey: 'preferred'
+        },
+        timeout: 60000,
+        attestation: 'none'
+      }
+    });
+
+    // Store credential id (base64url-safe)
+    const rawId = new Uint8Array(credential.rawId);
+    const credId = btoa(String.fromCharCode(...rawId));
+    p.credentialId = credId;
+    p.rpId = rpId;
+    savePlayers();
+    setFpState('success', `✅ Huella registrada correctamente para ${p.name}`);
+    addLog(`Huella registrada: ${p.name}`, true);
+    toast('Huella registrada con éxito', 'success');
+    setTimeout(() => { renderSigningPanel(); }, 1500);
+
+  } catch (err) {
+    const msg = err.name === 'NotAllowedError'
+      ? 'Operación cancelada por el usuario'
+      : (err.name === 'NotSupportedError' ? 'Biometría no disponible en este dispositivo' : 'Error al registrar: ' + err.message);
+    setFpState('error', msg);
+    addLog(`Error registro: ${p.name} — ${err.name}`, false);
+    toast(msg, 'error');
+    setTimeout(() => renderSigningPanel(), 3000);
+  }
+}
+
+async function verifyFingerprint() {
+  const bioOk = await checkBiometricAvailable();
+  if (!bioOk) { setFpState('error', '⚠️ Biometría no disponible.'); showHttpsWarning(); return; }
+  const p = players.find(x => x.id === selectedId);
+  setFpState('scanning', 'Verifica tu identidad con el sensor biométrico...');
+  document.getElementById('fpActions').innerHTML = '';
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const credIdBytes = Uint8Array.from(atob(p.credentialId), c => c.charCodeAt(0));
+    const rpId = p.rpId || getRpId();
+    await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        rpId,
+        allowCredentials: [{ type: 'public-key', id: credIdBytes }],
+        userVerification: 'required',
+        timeout: 60000
+      }
+    });
+
+    p.signed = true;
+    savePlayers();
+
+    const sessionEntry = {
+      playerId: p.id,
+      playerName: p.name,
+      position: p.position,
+      number: p.number,
+      timestamp: new Date().toISOString()
+    };
+    sessions.unshift(sessionEntry);
+    saveSessions();
+
+    setFpState('success', `¡Presencia confirmada! Bienvenido, ${p.name.split(' ')[0]}`);
+    addLog(`Firma exitosa: ${p.name}`, true);
+    toast(`✅ ${p.name} firmó su presencia`, 'success');
+    setTimeout(() => { renderSigningPanel(); }, 1500);
+
+  } catch (err) {
+    const msg = err.name === 'NotAllowedError'
+      ? 'Verificación cancelada o huella no reconocida'
+      : 'Error de verificación: ' + err.message;
+    setFpState('error', msg);
+    addLog(`Fallo firma: ${p.name} — ${err.name}`, false);
+    toast(msg, 'error');
+    setTimeout(() => renderSigningPanel(), 3000);
+  }
+}
+
+function resetFingerprint() {
+  const p = players.find(x => x.id === selectedId);
+  p.credentialId = null;
+  p.signed = false;
+  savePlayers();
+  render();
+  toast('Huella eliminada. Puedes registrar una nueva.', 'info');
+}
+
+function resetSign() {
+  const p = players.find(x => x.id === selectedId);
+  p.signed = false;
+  savePlayers();
+  render();
+  toast('Firma anulada', 'info');
+}
+
+// ——— ADMIN ———
+function openAdmin() {
+  const content = document.getElementById('adminContent');
+  if (sessions.length === 0) {
+    content.innerHTML = '<p style="color:var(--texto-suave);font-size:14px;">No hay registros aún.</p>';
+  } else {
+    content.innerHTML = `
+      <table class="admin-table">
+        <thead><tr><th>Jugador</th><th>Posición</th><th>#</th><th>Hora</th></tr></thead>
+        <tbody>${sessions.slice(0,20).map(s => `
+          <tr>
+            <td>${s.playerName}</td>
+            <td><span style="color:var(--texto-suave)">${s.position}</span></td>
+            <td style="font-family:'Bebas Neue';font-size:18px;color:var(--verde)">#${s.number}</td>
+            <td style="color:var(--texto-suave);font-size:11px;">${new Date(s.timestamp).toLocaleString('es-MX', {hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+  document.getElementById('adminModal').classList.add('open');
+}
+function closeAdmin() { document.getElementById('adminModal').classList.remove('open'); }
+function clearAll() {
+  if (!confirm('¿Borrar todos los datos? Los jugadores y huellas se eliminarán.')) return;
+  players = []; sessions = [];
+  savePlayers(); saveSessions();
+  selectedId = null;
+  document.getElementById('emptyState').style.display = '';
+  document.getElementById('signingPanel').style.display = 'none';
+  closeAdmin(); render();
+  toast('Datos borrados', 'info');
+}
+
+// ——— HTTPS WARNING ———
+function showHttpsWarning() {
+  // Show a persistent banner if not on HTTPS/localhost
+  if (document.getElementById('httpsBanner')) return;
+  const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (isSecure) return;
+  const banner = document.createElement('div');
+  banner.id = 'httpsBanner';
+  banner.style.cssText = `
+    position:fixed;top:0;left:0;right:0;z-index:9999;
+    background:rgba(255,214,0,0.12);border-bottom:2px solid #ffd600;
+    color:#ffd600;font-size:13px;padding:12px 20px;
+    display:flex;align-items:center;gap:10px;font-family:'DM Sans',sans-serif;
+  `;
+  banner.innerHTML = `
+    <span style="font-size:20px">⚠️</span>
+    <div>
+      <strong>La autenticación biométrica requiere HTTPS.</strong>
+      Para usar en tu Samsung S25 Ultra: 
+      <strong>abre el archivo desde un servidor local o sube la app a un hosting con HTTPS</strong>
+      (p.ej. <a href="https://tiiny.host" target="_blank" style="color:#ffd600">tiiny.host</a>, GitHub Pages, Netlify).
+      También puedes abrirlo en Chrome en tu PC con <code style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:3px">localhost</code>.
+    </div>
+    <button onclick="this.parentNode.remove()" style="margin-left:auto;background:none;border:1px solid #ffd600;color:#ffd600;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:12px">✕</button>
+  `;
+  document.body.prepend(banner);
+}
+
+// ——— TOAST ———
+let toastTimer;
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  el.className = `toast ${type}`;
+  el.innerHTML = (type==='success'?'✅':type==='error'?'❌':'ℹ️') + ' ' + msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// Close modal on overlay click
+document.getElementById('adminModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('adminModal')) closeAdmin();
+});
+
+// Init — check context on load
+(async () => {
+  render();
+  const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (!isSecure) {
+    showHttpsWarning();
+    return;
+  }
+  const bioOk = await checkBiometricAvailable();
+  if (!bioOk) {
+    toast('⚠️ Biometría de plataforma no detectada en este navegador', 'info');
+  }
+})();
+</script>
+</body>
+</html>
